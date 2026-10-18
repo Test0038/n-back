@@ -4,7 +4,12 @@ const PART_KEYS = Object.keys(PART_NAMES);
 let selectedParts = new Set(['noun']);
 let languageKind = 'word';
 let languageEnabled = true;
-let reverseByLength = false, reverseLetterCount = 4;
+const REVERSE_LENGTH_KEY = 'nback_reverse_length_v1';
+let reverseByLength = true, reverseLetterCount = 4;
+try {
+    const savedLength = Number(localStorage.getItem(REVERSE_LENGTH_KEY));
+    if (Number.isInteger(savedLength) && savedLength >= 4 && savedLength <= 19) reverseLetterCount = savedLength;
+} catch (_) {}
 let syncingReverseWheel = false;
 let wordData = null, manifestData = null, dataPromise = null;
 let phraseDeck = [];
@@ -66,6 +71,7 @@ function selectMix() {
 }
 function selectLanguageKind(kind) {
     languageKind = languageEnabled && languageKind === kind ? 'word' : kind;
+    if (languageKind === 'reverse') reverseByLength = true;
     refreshLanguageSelection();
 }
 function leaveLanguageMode() {
@@ -92,8 +98,13 @@ function setLanguageButton(id, active) {
 }
 function selectReverseFilter(byLength) {
     if (!languageEnabled || languageKind !== 'reverse') return;
+    if (wheels.l) rememberReverseLength();
     reverseByLength = byLength;
     refreshLanguageSelection();
+}
+function rememberReverseLength() {
+    reverseLetterCount = getWheelValue('l');
+    try { localStorage.setItem(REVERSE_LENGTH_KEY, String(reverseLetterCount)); } catch (_) {}
 }
 // Count letters, not punctuation: e.g. «кто-то» has five letters.
 function wordLetterCount(word) { return (word.match(/[а-яё]/gi) || []).length; }
@@ -107,7 +118,7 @@ function refreshReverseControls() {
     const panel = document.getElementById('reverse-settings');
     const wasHidden = panel.classList.contains('hidden');
     if (!visible && !wasHidden && wheels.l) {
-        reverseLetterCount = getWheelValue('l');
+        rememberReverseLength();
         setWheelValue('l', reverseLetterCount);
     }
     panel.classList.toggle('hidden', !visible);
@@ -120,7 +131,7 @@ function refreshReverseControls() {
                 buildWheelPicker(picker);
                 picker.addEventListener('pickerchange', () => {
                     if (syncingReverseWheel || !languageEnabled || languageKind !== 'reverse' || !picker.getClientRects().length) return;
-                    reverseLetterCount = getWheelValue('l'); reverseByLength = true;
+                    rememberReverseLength(); reverseByLength = true;
                     refreshLanguageSelection();
                 });
             }
@@ -215,7 +226,7 @@ async function prepareGame() {
     try {
         if (languageEnabled) {
             // Capture the visible row even if its scroll-render callback has not run yet.
-            if (languageKind === 'reverse' && reverseByLength) reverseLetterCount = getWheelValue('l');
+            if (languageKind === 'reverse' && reverseByLength) rememberReverseLength();
             currentMode=languageModeKey();
             if (isPhraseMode()) {
                 const count=Math.max(getWheelValue('r'),getWheelValue('n')+1);
