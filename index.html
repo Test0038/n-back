@@ -934,8 +934,51 @@
         });
 
 
+        let mixedOrder = null;
+        const mixedWays = new Map();
+
+        // Count eligible endings so each permitted order has the same chance.
+        // Repeating the previous type has no limit other than its remaining count.
+        function continuationCount(same, other, changesNeeded, repeatNeeded) {
+            if (same + other === 0) return !changesNeeded && !repeatNeeded ? 1 : 0;
+            const key = [same, other, changesNeeded, repeatNeeded].join(',');
+            if (mixedWays.has(key)) return mixedWays.get(key);
+            let count = 0;
+            if (same) count += continuationCount(same - 1, other, changesNeeded, false);
+            if (other) count += continuationCount(other - 1, same, Math.max(0, changesNeeded - 1), repeatNeeded);
+            mixedWays.set(key, count);
+            return count;
+        }
+
+        function makeMixedOrder(total) {
+            let math = Math.floor(total / 2);
+            if (total % 2 && Math.random() < 0.5) math++;
+            let words = total - math;
+            // Keep the whole game from being two blocks or a strict alternation.
+            let changesNeeded = total >= 4 ? 2 : 0;
+            let repeatNeeded = total >= 4;
+            const plan = [];
+            function option(type, left, other) {
+                const last = plan[plan.length - 1];
+                const changes = last && last !== type ? Math.max(0, changesNeeded - 1) : changesNeeded;
+                const repeat = repeatNeeded && type !== last;
+                const weight = left ? continuationCount(left - 1, other, changes, repeat) : 0;
+                return { type, weight, changes, repeat };
+            }
+            while (plan.length < total) {
+                const m = option('math', math, words), w = option('word', words, math);
+                const next = Math.random() * (m.weight + w.weight) < m.weight ? m : w;
+                plan.push(next.type);
+                changesNeeded = next.changes;
+                repeatNeeded = next.repeat;
+                if (next === m) math--; else words--;
+            }
+            return plan;
+        }
+
         // --- ВЫБОР РЕЖИМА ---
         function setMode(mode, btn) {
+            if ((currentMode === 'super_mix' || mode === 'super_mix') && (preparing || isGameRunning)) return;
             if (mode.startsWith('math')) {
                 mixedMathLevel = mode;
                 if (currentMode === 'super_mix') {
@@ -995,6 +1038,7 @@
                 targetInputs = activeWordList.length;
             }
 
+            mixedOrder = currentMode === 'super_mix' ? makeMixedOrder(targetInputs) : null;
             history = [];
             recallIndex = 0;
             correctCount = 0;
@@ -1109,11 +1153,7 @@
                 if (currentMode.startsWith('math')) {
                     genType = 'math';
                 } else if (currentMode === 'super_mix') {
-                    genType = Math.random() < 0.5 ? 'math' : 'word';
-                    // Preserve the coin flip unless the last card would leave out one type.
-                    if (history.length === targetInputs - 1 && history.every(item => item.type === genType)) {
-                        genType = genType === 'math' ? 'word' : 'math';
-                    }
+                    genType = mixedOrder[history.length];
                 }
 
                 if (genType === 'math') {
@@ -1690,7 +1730,7 @@
             });
         }
     </script>
-    <script id="nback-language-math-v3">
+    <script id="nback-mixed-balance-v2">
 /* Vocabulary and mode selection. Timers and scoring are shared across modes. */
 const PART_NAMES = {noun:'Существительные',verb:'Глаголы',adj:'Прилагательные',adv:'Наречия',pron:'Местоимения',num:'Числительные'};
 const PART_KEYS = Object.keys(PART_NAMES);
@@ -1783,6 +1823,7 @@ function togglePart(parts, key) {
     else if (parts.size > 1) parts.delete(key);
 }
 function selectPart(key) {
+    if (currentMode === 'super_mix' && (preparing || isGameRunning)) return;
     if (languageEnabled && languageKind === 'phrase') return;
     if (!['noun','verb','adj','adv'].includes(key)) return;
     if (currentMode === 'super_mix') {
@@ -1801,7 +1842,8 @@ function selectPart(key) {
 function selectMix() {
     if (languageEnabled && languageKind === 'phrase') return;
     if (currentMode === 'super_mix') {
-        mixedParts = new Set(mixedParts.size === PART_KEYS.length ? ['noun'] : PART_KEYS);
+        if (preparing || isGameRunning) return;
+        mixedParts = new Set(PART_KEYS);
         refreshMathSelection();
         return;
     }
@@ -1812,6 +1854,7 @@ function selectMix() {
     refreshLanguageSelection();
 }
 function selectLanguageKind(kind) {
+    if (currentMode === 'super_mix' && (preparing || isGameRunning)) return;
     languageKind = languageEnabled && languageKind === kind ? 'word' : kind;
     if (languageKind === 'reverse') reverseByLength = true;
     refreshLanguageSelection();

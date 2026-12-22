@@ -2,7 +2,7 @@
 // Стратегия: приложение отдаётся из кэша мгновенно, свежая версия подтягивается
 // в фоне и применяется со следующего запуска. Шрифты кэшируются при первом обращении.
 const SCOPE = self.registration.scope;
-const CACHE = 'nback-language-v3-math-20261222-r2:' + SCOPE;
+const CACHE = 'nback-language-v3-balance-20261222-r2:' + SCOPE;
 const PRECACHE = ['./', './index.html', './manifest.json', './language-v1.css', './data/words-v2.json', './data/phrases-v2.json'];
 
 self.addEventListener('install', e => {
@@ -13,7 +13,7 @@ self.addEventListener('install', e => {
                 // A stale HTML response could still require a separately cached script.
                 for (const path of ['./', './index.html']) {
                     const page = await c.match(path);
-                    if (!page || !(await page.text()).includes('<script id="nback-language-math-v3">')) {
+                    if (!page || !(await page.text()).includes('<script id="nback-mixed-balance-v2">')) {
                         throw new Error('N-Back: incomplete page update');
                     }
                 }
