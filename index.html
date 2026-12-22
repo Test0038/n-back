@@ -100,6 +100,14 @@
         }
         .mode-btn.active svg { color: var(--accent-icon); }
         .super-btn { grid-column: 1 / -1; }
+        #super-mix-btn { position: relative; }
+        #super-mix-btn::after {
+            content: ''; position: absolute; right: 10px; width: 28px; height: 16px; border-radius: 12px;
+            background: radial-gradient(circle at 8px 50%, #ccd0d9 5.5px, transparent 6px), #484a55;
+        }
+        #super-mix-btn.active::after {
+            background: radial-gradient(circle at 20px 50%, #fff 5.5px, transparent 6px), var(--accent-bright);
+        }
 
         /* --- КОЛЁСА ПАРАМЕТРОВ (iOS-стиль) --- */
         .params { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 2px; }
@@ -317,6 +325,7 @@
         .hrow.agg { cursor: default; }
         .hmain { flex: 1; min-width: 0; pointer-events: none; }
         .hmain b { display: block; font-size: .92rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hmain.mixed-history b { white-space: normal; line-height: 1.25; padding-right: 6px; }
         .hmain span { display: block; font-size: .75rem; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
         .hacc { font-size: 1.05rem; font-weight: 900; font-variant-numeric: tabular-nums; flex: 0 0 auto; pointer-events: none; }
         .hdel {
@@ -359,27 +368,27 @@
             box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
         .rstat span { color: var(--text-muted); font-weight: 700; font-size: 1rem; }
         .rstat b { color: #fff; font-weight: 900; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
-        #result-screen.has-hint-results, #detail-screen.has-hint-results { overflow-y: auto; }
-        #result-screen.has-hint-results { justify-content: flex-start; }
-        .has-hint-results .rstat span { text-align: left; margin-right: 8px; }
-        .has-hint-results .rstat b { text-align: right; }
-        .has-hint-results .rstat:not(:first-child) b { white-space: nowrap; }
+        #result-screen.has-hint-results, #detail-screen.has-hint-results, #result-screen.math-summary, #detail-screen.math-summary { overflow-y: auto; }
+        #result-screen.has-hint-results, #result-screen.math-summary { justify-content: flex-start; }
+        .has-hint-results .rstat span, .math-summary .rstat span { text-align: left; margin-right: 8px; }
+        .has-hint-results .rstat b, .math-summary .rstat b { text-align: right; }
+        .has-hint-results .rstat:not(:first-child) b, .math-summary .rstat:not(:first-child) b { white-space: nowrap; }
         @media (max-height: 880px) {
-            .has-hint-results .result-stats { gap: 7px; }
-            .has-hint-results .rstat { padding: 9px 12px; }
+            .has-hint-results .result-stats, .math-summary .result-stats { gap: 7px; }
+            .has-hint-results .rstat, .math-summary .rstat { padding: 9px 12px; }
         }
         @media (max-height: 740px) {
-            #result-screen.has-hint-results { padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); }
-            .has-hint-results .result-emoji { width: 40px; height: 40px; margin: 0 auto 6px; font-size: 1.4rem; }
-            .has-hint-results .result-title { font-size: 1.6rem; margin-bottom: 10px; }
-            .has-hint-results .result-block { padding: 12px 10px; margin-bottom: 0; }
-            .has-hint-results .result-stats { gap: 5px; }
-            .has-hint-results .rstat { padding: 5px 10px; }
-            .has-hint-results .rstat span { font-size: .9rem; }
-            .has-hint-results .rstat b { font-size: 1rem; }
-            .has-hint-results .main-btn { margin-top: 12px; padding: 12px; }
+            #result-screen.has-hint-results, #result-screen.math-summary { padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); }
+            .has-hint-results .result-emoji, .math-summary .result-emoji { width: 40px; height: 40px; margin: 0 auto 6px; font-size: 1.4rem; }
+            .has-hint-results .result-title, .math-summary .result-title { font-size: 1.6rem; margin-bottom: 10px; }
+            .has-hint-results .result-block, .math-summary .result-block { padding: 12px 10px; margin-bottom: 0; }
+            .has-hint-results .result-stats, .math-summary .result-stats { gap: 5px; }
+            .has-hint-results .rstat, .math-summary .rstat { padding: 5px 10px; }
+            .has-hint-results .rstat span, .math-summary .rstat span { font-size: .9rem; }
+            .has-hint-results .rstat b, .math-summary .rstat b { font-size: 1rem; }
+            .has-hint-results .main-btn, .math-summary .main-btn { margin-top: 12px; padding: 12px; }
         }
-        @media (max-height: 620px) { .has-hint-results .result-emoji { display: none; } }
+        @media (max-height: 620px) { .has-hint-results .result-emoji, .math-summary .result-emoji { display: none; } }
 
         @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
     </style>
@@ -432,12 +441,12 @@
                 <div class="settings-block">
                     <div class="block-title">МАТЕМАТИКА</div>
                     <div class="mode-grid math3">
-                        <button class="mode-btn math-btn" onclick="setMode('math_table', this)">Таблица умн.</button>
-                        <button class="mode-btn math-btn" onclick="setMode('math100', this)">1-100</button>
-                        <button class="mode-btn math-btn" onclick="setMode('math500', this)">100-500</button>
+                        <button class="mode-btn math-btn" data-math="math_table" onclick="setMode('math_table', this)">Таблица умн.</button>
+                        <button class="mode-btn math-btn" data-math="math100" onclick="setMode('math100', this)">1-100</button>
+                        <button class="mode-btn math-btn" data-math="math500" onclick="setMode('math500', this)">100-500</button>
                     </div>
                     <div class="mode-grid math1">
-                        <button class="mode-btn super-btn" onclick="setMode('super_mix', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>ЯЗЫК + МАТЕМАТИКА</button>
+                        <button class="mode-btn super-btn" id="super-mix-btn" aria-pressed="false" onclick="setMode('super_mix', this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>ЯЗЫК + МАТЕМАТИКА</button>
                     </div>
                 </div>
 
@@ -617,10 +626,13 @@
         let wordsMix = [...wordsNoun, ...wordsVerb, ...wordsAdj];
         let wordsDual = wordsNoun.filter(w => w.length <= 9);
 
-        // «Мешок» операций: по 2 каждой, перемешаны Фишером–Йетсом — операции
-        // выпадают равномерно на любом отрезке игры (тот же принцип, что в Matematum)
+        // The 100–500 generator keeps its original eight-operation bag.
         let mathBag = [];
-        function resetMathBag() { mathBag = []; }
+        let shortMath = null;
+        function resetMathBag() {
+            mathBag = [];
+            shortMath = null;
+        }
         function refillMathBag() {
             mathBag = ['+', '-', '*', '/', '+', '-', '*', '/'];
             for (let i = mathBag.length - 1; i > 0; i--) {
@@ -629,7 +641,78 @@
             }
         }
 
+        // One fact covers both operand orders and the two inverse questions.
+        // Build only the requested bank, once. Session state never mutates the bank.
+        const shortMathBanks = new Map();
+        function shortMathBank(level) {
+            if (shortMathBanks.has(level)) return shortMathBanks.get(level);
+            const table = level === 'math_table';
+            const bank = { '+': [], '-': [], '×': [], ':': [] };
+            const min = table ? 2 : 11, max = table ? 10 : 89;
+            for (let x = min; x <= max; x++) {
+                for (let y = min; y <= x && x + y <= 100; y++) {
+                    const sum = x + y, fact = '+' + x + ',' + y;
+                    const carry = x % 10 + y % 10 >= 10;
+                    bank['+'].push({ a: x, b: y, result: sum, fact, carry });
+                    bank['-'].push({ a: sum, b: y, result: x, fact, carry });
+                    if (x !== y) bank['-'].push({ a: sum, b: x, result: y, fact, carry });
+                }
+            }
+            for (let y = 2; y <= (table ? 10 : 9); y++) {
+                for (let x = table ? y : 11; x <= (table ? 10 : 50) && x * y <= 100; x++) {
+                    if (!table && x % 10 === 0) continue;
+                    const product = x * y, fact = '×' + x + ',' + y;
+                    bank['×'].push({ a: x, b: y, result: product, fact });
+                    bank[':'].push({ a: product, b: y, result: x, fact });
+                    if (table && x !== y) bank[':'].push({ a: product, b: x, result: y, fact });
+                }
+            }
+            shortMathBanks.set(level, bank);
+            return bank;
+        }
+
+        function drawFromBag(bag, values) {
+            if (!bag.length) bag.push(...values);
+            return bag.splice(Math.floor(Math.random() * bag.length), 1)[0];
+        }
+
+        function generateShortMath(level) {
+            if (!shortMath || shortMath.level !== level) {
+                shortMath = { level, used: new Set(), ops: [], factors: [], carries: { '+': [], '-': [] } };
+            }
+            const state = shortMath;
+            const op = drawFromBag(state.ops, ['+', '-', '×', ':']);
+            const bank = shortMathBank(level)[op];
+            // Before push(), length - N is the target of this turn, even in a mixed game.
+            const target = history[history.length - nLevel];
+            const previous = history[history.length - 1];
+            const due = target && target.type === 'math' ? Number(target.answer) : null;
+            const last = previous && previous.type === 'math' ? Number(previous.answer) : null;
+            // At most 27 facts from either operation pair have been used before any
+            // draw in a 55-card game. The smallest bank still has >= 28 after filtering.
+            const eligible = bank.filter(p => !state.used.has(p.fact) && p.a !== due &&
+                p.b !== due && p.result !== due && p.result !== last);
+            let pool = eligible;
+            if (level === 'math100') {
+                if (op === '+' || op === '-') {
+                    const carry = drawFromBag(state.carries[op], [false, false, true]);
+                    pool = eligible.filter(p => p.carry === carry);
+                } else {
+                    // Balance ×2, ×3–4 and ×5–9 (and the corresponding divisions).
+                    const group = drawFromBag(state.factors, [2, 3, 3, 5]);
+                    pool = eligible.filter(p => (p.b === 2 ? 2 : p.b <= 4 ? 3 : 5) === group);
+                }
+                if (!pool.length) pool = eligible;
+            }
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            state.used.add(chosen.fact);
+            let { a, b } = chosen;
+            if ((op === '+' || (level === 'math_table' && op === '×')) && Math.random() < 0.5) [a, b] = [b, a];
+            return { question: a + ' ' + op + ' ' + b, answer: String(chosen.result) };
+        }
+
         function generateMathProblem(difficulty) {
+            if (difficulty === 'math_table' || difficulty === 'math100') return generateShortMath(difficulty);
             let a, b, op, res;
             const ops = ['+', '-', '*', '/'];
             const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -641,19 +724,7 @@
             while (true) {
                 if (++tries > 1000) op = ops[Math.floor(Math.random() * ops.length)]; // страховка: недостижимо, проверено симуляцией
                 
-                if (difficulty === 'math_table') { 
-                    if (op === '+') { a = rand(2, 20); b = rand(2, 20); if(a+b > 30) continue; }
-                    else if (op === '-') { a = rand(5, 30); b = rand(2, a); }
-                    else if (op === '*') { a = rand(2, 9); b = rand(2, 9); }
-                    else if (op === '/') { b = rand(2, 9); res = rand(2, 9); a = b * res; }
-                } 
-                else if (difficulty === 'math100') { 
-                    if (op === '+') { a = rand(10, 80); b = rand(10, 20); }
-                    else if (op === '-') { a = rand(20, 100); b = rand(5, a); }
-                    else if (op === '*') { a = rand(3, 15); b = rand(2, 6); }
-                    else if (op === '/') { b = rand(2, 8); res = rand(5, 12); a = b * res; }
-                }
-                else if (difficulty === 'math500') { 
+                if (difficulty === 'math500') {
                     if (op === '+') { a = rand(50, 400); b = rand(50, 100); }
                     else if (op === '-') { a = rand(150, 500); b = rand(50, a - 50); }
                     else if (op === '*') { a = rand(12, 40); b = rand(3, 9); }
@@ -665,8 +736,6 @@
                 if (op === '*') res = a * b;
                 if (op === '/') res = a / b;
 
-                if (difficulty === 'math_table' && res > 81) continue;
-                if (difficulty === 'math100' && res > 100) continue;
                 if (difficulty === 'math500' && (op === '/' ? (a < 100 || a > 500) : (res < 100 || res > 500))) continue;
 
                 let visualOp = op;
@@ -867,15 +936,25 @@
 
         // --- ВЫБОР РЕЖИМА ---
         function setMode(mode, btn) {
+            if (mode.startsWith('math')) {
+                mixedMathLevel = mode;
+                if (currentMode === 'super_mix') {
+                    refreshMathSelection();
+                    return;
+                }
+            } else if (mode === 'super_mix' && currentMode === 'super_mix') {
+                mode = mixedMathLevel;
+            }
             leaveLanguageMode();
             currentMode = mode;
             document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            refreshMathSelection();
 
             if (mode.startsWith('math') || mode === 'super_mix') {
                 isMathMode = true; 
                 activeWordList = []; 
             } else {
+                btn.classList.add('active');
                 isMathMode = false;
                 if (mode === 'noun') activeWordList = wordsNoun;
                 else if (mode === 'verb') activeWordList = wordsVerb;
@@ -1031,15 +1110,18 @@
                     genType = 'math';
                 } else if (currentMode === 'super_mix') {
                     genType = Math.random() < 0.5 ? 'math' : 'word';
+                    // Preserve the coin flip unless the last card would leave out one type.
+                    if (history.length === targetInputs - 1 && history.every(item => item.type === genType)) {
+                        genType = genType === 'math' ? 'word' : 'math';
+                    }
                 }
 
                 if (genType === 'math') {
-                    let difficulty = currentMode === 'super_mix' ? 'math_table' : currentMode;
+                    const difficulty = currentMode === 'super_mix' ? mixedMathLevel : currentMode;
                     item = generateMathProblem(difficulty);
                     item.type = 'math';
                 } else {
-                    let list = (currentMode === 'super_mix') ? wordsMix : activeWordList;
-                    const w = isPhraseMode() ? phraseDeck.shift() : list[Math.floor(Math.random() * list.length)];
+                    const w = isPhraseMode() ? phraseDeck.shift() : activeWordList[Math.floor(Math.random() * activeWordList.length)];
                     item = { question: w, answer: isReverseMode() ? Array.from(w).reverse().join('') : w, type: isPhraseMode() ? 'phrase' : 'word' };
                     if (currentMode === 'dual') item.pos = Math.floor(Math.random() * 9);
                 }
@@ -1232,10 +1314,11 @@
             const avgMs = Math.round(ss.msSum / Math.max(1, ss.msCount));
             const acc = targetInputs > 0 ? Math.round(ss.first / targetInputs * 100) : 0;
 
-            document.getElementById('res-mode').innerText = modeName(currentMode);
+            const sessionMode = currentMode === 'super_mix' ? mixedModeKey() : currentMode;
+            document.getElementById('res-mode').innerText = modeName(sessionMode);
             document.getElementById('res-level').innerText = nLevel + "-Back";
             document.getElementById('final-score').innerText = correctCount + " / " + targetInputs;
-            showHintStats(resultScreen, 'res', ss.hinted);
+            showHintStats(resultScreen, 'res', ss.hinted, sessionMode);
             document.getElementById('final-accuracy').innerText = acc + "%";
             document.getElementById('res-wrong').innerText = ss.wrong;
             document.getElementById('res-fail').innerText = ss.fail;
@@ -1250,7 +1333,7 @@
             }
 
             recordSession({
-                d: Date.now(), mode: currentMode, n: nLevel, memo: memoTime, rounds: targetInputs,
+                d: Date.now(), mode: sessionMode, n: nLevel, memo: memoTime, rounds: targetInputs,
                 first: ss.first, second: ss.second, third: ss.third, fail: ss.fail, wrong: ss.wrong,
                 ...(ss.hinted ? { hinted: ss.hinted } : {}),
                 wErr: ss.wErr, pErr: ss.pErr, avgMs: avgMs, dur: totalSeconds
@@ -1258,11 +1341,14 @@
         }
 
         // === СТАТИСТИКА ===
-        function showHintStats(screen, prefix, count) {
+        function showHintStats(screen, prefix, count, mode) {
             const value = document.getElementById(prefix + '-hinted');
             value.innerText = count || 0;
             value.parentElement.classList.toggle('hidden', !count);
             screen.classList.toggle('has-hint-results', !!count);
+            // Long mixed titles need the compact layout even without a hint.
+            const updatedMath = mode === 'math_table' || mode === 'math100' || mode.startsWith('super_mix:');
+            screen.classList.toggle('math-summary', !count && updatedMath);
             document.getElementById(prefix + '-accuracy-label').innerText =
                 count ? 'С 1-й без подсказки' : 'Точность (с 1-й)';
         }
@@ -1328,7 +1414,7 @@
             document.getElementById('det-mode').innerText = modeName(x.mode);
             document.getElementById('det-level').innerText = x.n + '-Back';
             document.getElementById('det-score').innerText = (x.rounds - x.fail) + ' / ' + x.rounds;
-            showHintStats(detailScreen, 'det', x.hinted);
+            showHintStats(detailScreen, 'det', x.hinted, x.mode);
             document.getElementById('det-acc').innerText = (x.rounds ? Math.round(x.first / x.rounds * 100) : 0) + '%';
             document.getElementById('det-wrong').innerText = x.wrong;
             document.getElementById('det-fail').innerText = x.fail;
@@ -1391,8 +1477,10 @@
             }
             let html = det.slice().reverse().map(x => {
                 const a = x.rounds ? Math.round(x.first / x.rounds * 100) : 0;
+                const mixed = x.mode.startsWith('super_mix:');
+                const level = mixed ? x.n + '&#8209;Back' : x.n + '-Back';
                 return '<div class="hrow" data-ts="' + x.d + '">' +
-                    '<div class="hmain"><b>' + (modeName(x.mode)) + ' · ' + x.n + '-Back</b>' +
+                    '<div class="hmain' + (mixed ? ' mixed-history' : '') + '"><b>' + modeName(x.mode) + ' · ' + level + '</b>' +
                     '<span>' + fmtDate(x.d) + ' · ' + x.rounds + ' ответов · ' + (x.avgMs / 1000).toFixed(1) + ' с/ответ</span></div>' +
                     '<div class="hacc">' + a + '%</div>' +
                     '<button class="hdel" data-label="✕">✕</button></div>';
@@ -1402,7 +1490,7 @@
                 const yy = ym.split('-')[0], mm = ym.split('-')[1];
                 const acc2 = a.r ? Math.round(a.first / a.r * 100) : 0;
                 return '<div class="hrow agg" data-agg="' + key + '">' +
-                    '<div class="hmain"><b>' + MONTHS_RU[+mm - 1] + ' ' + yy + ' · ' + (modeName(mode)) + '</b>' +
+                    '<div class="hmain' + (mode.startsWith('super_mix:') ? ' mixed-history' : '') + '"><b>' + MONTHS_RU[+mm - 1] + ' ' + yy + ' · ' + modeName(mode) + '</b>' +
                     '<span>Архив · ' + a.s + ' сессий · до ' + a.nMax + '-Back · ' + (a.msSum / a.s / 1000).toFixed(1) + ' с/ответ</span></div>' +
                     '<div class="hacc">' + acc2 + '%</div>' +
                     '<button class="hdel" data-label="✕">✕</button></div>';
@@ -1602,6 +1690,404 @@
             });
         }
     </script>
-    <script src="language-v2.js"></script>
+    <script id="nback-language-math-v3">
+/* Vocabulary and mode selection. Timers and scoring are shared across modes. */
+const PART_NAMES = {noun:'Существительные',verb:'Глаголы',adj:'Прилагательные',adv:'Наречия',pron:'Местоимения',num:'Числительные'};
+const PART_KEYS = Object.keys(PART_NAMES);
+let selectedParts = new Set(['noun']);
+// A fresh combined game uses all six word lists. Explicit choices can be made
+// either before switching it on or while it is active.
+let mixedParts = new Set(PART_KEYS);
+let mixedMathLevel = 'math_table';
+let languageKind = 'word';
+let languageEnabled = true;
+const REVERSE_LENGTH_KEY = 'nback_reverse_length_v1';
+let reverseByLength = true, reverseLetterCount = 4;
+try {
+    const savedLength = Number(localStorage.getItem(REVERSE_LENGTH_KEY));
+    if (Number.isInteger(savedLength) && savedLength >= 4 && savedLength <= 19) reverseLetterCount = savedLength;
+} catch (_) {}
+let syncingReverseWheel = false;
+let wordData = null, manifestData = null, dataPromise = null;
+let phraseDeck = [];
+let preparing = false;
+const phraseInput = document.getElementById('phrase-input');
+const wordInput = document.getElementById('native-input');
+const startButtonMarkup = document.getElementById('start-btn').innerHTML;
+function isPhraseMode() { return currentMode.startsWith('phrase:'); }
+function isReverseMode() { return currentMode.startsWith('reverse:'); }
+function isFilteredReverseMode() { return isReverseMode() && currentMode.split(':').length === 3; }
+function modeName(mode) {
+    if (MODE_NAMES[mode]) return MODE_NAMES[mode];
+    if (PART_NAMES[mode]) return PART_NAMES[mode];
+    const [kind, value, length] = mode.split(':');
+    if (kind === 'super_mix') {
+        const levels = {math_table:'Таблица', math100:'1–100', math500:'100–500'};
+        const names = {noun:'Сущ.',verb:'Глаг.',adj:'Прил.',adv:'Нареч.',mix:'Микс'};
+        const parts = (length || 'mix').split('+').map(k => names[k]).filter(Boolean);
+        return (levels[value] || 'Таблица') + ' + ' + parts.join(', ');
+    }
+    if (kind === 'phrase') return 'Фраза · ' + value + ' сл.';
+    const names = value === 'mix' ? 'Микс' : (value || '').split('+').map(k => PART_NAMES[k] || k).join(' + ');
+    return kind === 'reverse' ? 'Обратное слово · ' + (length ? length + ' букв · ' : '') + names : names || mode;
+}
+function mixedModeKey() {
+    const key = mixedParts.size === PART_KEYS.length ? 'mix' : PART_KEYS.filter(k => mixedParts.has(k)).join('+');
+    return 'super_mix:' + mixedMathLevel + ':' + key;
+}
+function refreshMathSelection() {
+    const combined = currentMode === 'super_mix';
+    const level = combined ? mixedMathLevel : currentMode;
+    setLanguageButton('super-mix-btn', combined);
+    document.querySelectorAll('[data-math]').forEach(b => {
+        const active = b.dataset.math === level;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active);
+    });
+    if (!combined) return;
+    const all = mixedParts.size === PART_KEYS.length;
+    setLanguageButton('mix-btn', all);
+    document.querySelectorAll('[data-pos]').forEach(b => {
+        const active = !all && mixedParts.has(b.dataset.pos);
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active);
+    });
+}
+function languageModeKey() {
+    const parts = PART_KEYS.filter(k => selectedParts.has(k));
+    const key = parts.length === PART_KEYS.length ? 'mix' : parts.join('+');
+    if (languageKind === 'phrase') return 'phrase:' + getWheelValue('p');
+    if (languageKind === 'reverse') return 'reverse:' + key + (reverseByLength ? ':' + reverseLetterCount : '');
+    return parts.length === 1 || key === 'mix' ? key : 'words:' + key;
+}
+function refreshLanguageSelection() {
+    languageEnabled = true; isMathMode = false;
+    currentMode = languageModeKey();
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    refreshMathSelection();
+    const phrase = languageKind === 'phrase';
+    document.querySelectorAll('[data-pos]').forEach(b => {
+        const active = !phrase && selectedParts.has(b.dataset.pos);
+        b.classList.toggle('active', active); b.setAttribute('aria-pressed', active); b.disabled = phrase;
+    });
+    const mix = document.getElementById('mix-btn');
+    mix.disabled = phrase;
+    setLanguageButton('mix-btn', !phrase && selectedParts.size === PART_KEYS.length);
+    setLanguageButton('reverse-btn', languageKind === 'reverse');
+    setLanguageButton('phrase-btn', phrase);
+    refreshPhraseControls();
+    refreshReverseControls();
+}
+function togglePart(parts, key) {
+    if (!parts.has(key)) parts.add(key);
+    else if (parts.size > 1) parts.delete(key);
+}
+function selectPart(key) {
+    if (languageEnabled && languageKind === 'phrase') return;
+    if (!['noun','verb','adj','adv'].includes(key)) return;
+    if (currentMode === 'super_mix') {
+        if (mixedParts.size === PART_KEYS.length) mixedParts = new Set([key]);
+        else togglePart(mixedParts, key);
+        refreshMathSelection();
+        return;
+    }
+    // Hidden categories belong only to Mix, never to a custom visible selection.
+    selectedParts.delete('pron'); selectedParts.delete('num');
+    if (!languageEnabled) { selectedParts = new Set([key]); languageKind = 'word'; }
+    else togglePart(selectedParts, key);
+    if (languageKind === 'word') mixedParts = new Set(selectedParts);
+    refreshLanguageSelection();
+}
+function selectMix() {
+    if (languageEnabled && languageKind === 'phrase') return;
+    if (currentMode === 'super_mix') {
+        mixedParts = new Set(mixedParts.size === PART_KEYS.length ? ['noun'] : PART_KEYS);
+        refreshMathSelection();
+        return;
+    }
+    const reset = languageEnabled && selectedParts.size === PART_KEYS.length;
+    if (!languageEnabled) languageKind = 'word';
+    selectedParts = new Set(reset ? ['noun'] : PART_KEYS);
+    if (languageKind === 'word') mixedParts = new Set(selectedParts);
+    refreshLanguageSelection();
+}
+function selectLanguageKind(kind) {
+    languageKind = languageEnabled && languageKind === kind ? 'word' : kind;
+    if (languageKind === 'reverse') reverseByLength = true;
+    refreshLanguageSelection();
+}
+function leaveLanguageMode() {
+    languageEnabled = false;
+    document.querySelectorAll('[data-pos], #mix-btn').forEach(b => { b.disabled = false; b.setAttribute('aria-pressed', false); });
+    ['reverse-btn','phrase-btn'].forEach(id => document.getElementById(id).setAttribute('aria-pressed', false));
+    refreshPhraseControls();
+    refreshReverseControls();
+}
+function refreshPhraseControls() {
+    const visible = languageEnabled && languageKind === 'phrase';
+    const panel = document.getElementById('phrase-settings');
+    if (!visible && !panel.classList.contains('hidden')) setWheelValue('p', getWheelValue('p'));
+    setupScreen.classList.toggle('phrase-setup', visible);
+    panel.classList.toggle('hidden', !visible);
+    document.getElementById('phrase-btn').setAttribute('aria-expanded', visible);
+    if (visible) wheels.p.resize();
+    const length = getWheelValue('p');
+    document.getElementById('phrase-length-caption').textContent = length + ' ' + (length === 1 ? 'слово' : length <= 4 ? 'слова' : 'слов');
+}
+function setLanguageButton(id, active) {
+    const button = document.getElementById(id);
+    button.classList.toggle('active', active); button.setAttribute('aria-pressed', active);
+}
+function selectReverseFilter(byLength) {
+    if (!languageEnabled || languageKind !== 'reverse') return;
+    if (wheels.l) rememberReverseLength();
+    reverseByLength = byLength;
+    refreshLanguageSelection();
+}
+function rememberReverseLength() {
+    reverseLetterCount = getWheelValue('l');
+    try { localStorage.setItem(REVERSE_LENGTH_KEY, String(reverseLetterCount)); } catch (_) {}
+}
+// Count letters, not punctuation: e.g. «кто-то» has five letters.
+function wordLetterCount(word) { return (word.match(/[а-яё]/gi) || []).length; }
+function wordPoolFor(data, parts) {
+    return [...new Set(PART_KEYS.filter(k => parts.has(k)).flatMap(k => data[k]))];
+}
+function selectedWordPool(data) {
+    const pool = wordPoolFor(data, selectedParts);
+    return languageKind === 'reverse' && reverseByLength ? pool.filter(w => wordLetterCount(w) === reverseLetterCount) : pool;
+}
+function refreshReverseControls() {
+    const visible = languageEnabled && languageKind === 'reverse';
+    setupScreen.classList.toggle('reverse-setup', visible);
+    const panel = document.getElementById('reverse-settings');
+    const wasHidden = panel.classList.contains('hidden');
+    if (!visible && !wasHidden && wheels.l) {
+        rememberReverseLength();
+        setWheelValue('l', reverseLetterCount);
+    }
+    panel.classList.toggle('hidden', !visible);
+    document.getElementById('reverse-btn').setAttribute('aria-expanded', visible);
+    if (visible && (wasHidden || !wheels.l)) {
+        syncingReverseWheel = true;
+        try {
+            if (!wheels.l) {
+                const picker = panel.querySelector('.picker');
+                buildWheelPicker(picker);
+                picker.addEventListener('pickerchange', () => {
+                    if (syncingReverseWheel || !languageEnabled || languageKind !== 'reverse' || !picker.getClientRects().length) return;
+                    rememberReverseLength(); reverseByLength = true;
+                    refreshLanguageSelection();
+                });
+            }
+            setWheelValue('l', reverseLetterCount);
+        } finally { syncingReverseWheel = false; }
+    }
+    setLanguageButton('reverse-all-btn', visible && !reverseByLength);
+    setLanguageButton('reverse-length-btn', visible && reverseByLength);
+    panel.querySelector('.reverse-length-option').classList.toggle('inactive', !reverseByLength);
+    refreshMenuWheelLayout();
+    updateReversePoolStatus();
+}
+function updateReversePoolStatus() {
+    const status = document.getElementById('reverse-pool-status');
+    const visible = languageEnabled && languageKind === 'reverse';
+    let insufficient = false;
+    if (visible) {
+        if (!wordData) status.textContent = 'Загрузка словаря…';
+        else {
+            const count = selectedWordPool(wordData).length, minimum = getWheelValue('n') + 1;
+            insufficient = reverseByLength && count < minimum;
+            status.textContent = 'Доступно слов: ' + count.toLocaleString('ru-RU') + (insufficient
+                ? ' · Нужно ≥ ' + minimum
+                : reverseByLength && count < 50 ? ' · Возможны частые повторы.' : '');
+        }
+    }
+    status.classList.toggle('insufficient', insufficient);
+    document.getElementById('start-btn').disabled = preparing || insufficient;
+}
+async function readData(path) {
+    const response = await fetch('./data/' + path);
+    if (!response.ok) throw new Error('Data: ' + response.status);
+    return response.json();
+}
+function loadWordData() {
+    if (wordData) return Promise.resolve(wordData);
+    if (!dataPromise) dataPromise = readData('words-v2.json').then(data => {
+        if (!PART_KEYS.every(k => Array.isArray(data.categories[k]) && data.categories[k].length)) throw new Error('Invalid vocabulary');
+        wordData = data.categories;
+        wordsNoun=wordData.noun;wordsVerb=wordData.verb;wordsAdj=wordData.adj;
+        wordsMix=[...new Set(PART_KEYS.flatMap(k=>wordData[k]))];
+        wordsDual=wordsNoun.filter(w=>w.length<=9);
+        updateReversePoolStatus();
+        return wordData;
+    }).catch(error => { dataPromise = null; throw error; });
+    return dataPromise;
+}
+function gcd(a,b) { while (b) [a,b] = [b,a%b]; return a; }
+function coprimeStep(size,seed) { let step = 1 + seed % Math.max(1,size-1); while (gcd(step,size)!==1) step = step % size + 1; return step; }
+function randomSeed() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0]; }
+async function preparePhrases(length,count) {
+    if (!manifestData) manifestData = await readData('phrases-v2.json');
+    const info = manifestData.lengths[length];
+    const key = 'nback_phrase_cursor_v2_' + (info.revision || manifestData.revision) + '_' + length;
+    let state;
+    try {state=JSON.parse(localStorage.getItem(key));} catch (_) {}
+    if (!state || !Number.isInteger(state.cursor) || state.cursor<0 || state.cursor>=info.count || !Number.isInteger(state.seed) || state.seed<0 || state.seed>0xffffffff) state={cursor:0,seed:randomSeed()};
+    const deck=[]; let lastChunk=-1,chunkData;
+    while (deck.length<count) {
+        // Visit every chunk once, permute words inside it: usually 1–2 chunks per session.
+        const chunks=info.chunks, chunkStep=coprimeStep(chunks.length,state.seed);
+        let remaining=state.cursor, chunkIndex=0;
+        for (let j=0;j<chunks.length;j++) {
+            const index=(j*chunkStep + state.seed%chunks.length)%chunks.length;
+            if (remaining<chunks[index].count) {chunkIndex=index;break;}
+            remaining-=chunks[index].count;
+        }
+        if (lastChunk!==chunkIndex) {chunkData=await readData(chunks[chunkIndex].file);lastChunk=chunkIndex;}
+        const size=chunkData.length,step=coprimeStep(size,state.seed+chunkIndex);
+        deck.push(chunkData[(remaining*step+state.seed%size)%size]);
+        state.cursor++;
+        if (state.cursor===info.count) {state={cursor:0,seed:randomSeed()};lastChunk=-1;}
+    }
+    // Reorder only this prepared deck: no skipped sentences or lost cursor entries.
+    const opening = s => normalizePhrase(s).split(' ').slice(0,2).join(' ');
+    for (let i=1;i<deck.length;i++) {
+        const recent = deck.slice(Math.max(0,i-2),i).map(opening);
+        if (recent.includes(opening(deck[i]))) {
+            const next = deck.findIndex((s,j)=>j>i&&!recent.includes(opening(s)));
+            if (next>=0) [deck[i],deck[next]]=[deck[next],deck[i]];
+        }
+    }
+    return {deck,commit(){try {localStorage.setItem(key,JSON.stringify(state));}catch(_){}}};
+}
+async function prepareGame() {
+    if (preparing) return;
+    preparing=true;
+    const button=document.getElementById('start-btn'), original=startButtonMarkup;
+    button.disabled=true;setupScreen.classList.add('loading');
+    const settings=Object.fromEntries(['n','r','t','p'].map(k=>[k,getWheelValue(k)]));
+    setupScreen.inert=true;
+    try {
+        if (languageEnabled) {
+            // Capture the visible row even if its scroll-render callback has not run yet.
+            if (languageKind === 'reverse' && reverseByLength) rememberReverseLength();
+            currentMode=languageModeKey();
+            if (isPhraseMode()) {
+                const count=Math.max(getWheelValue('r'),getWheelValue('n')+1);
+                const prepared=await preparePhrases(getWheelValue('p'),count);
+                phraseDeck=prepared.deck;activeWordList=phraseDeck.slice();prepared.commit();
+            } else {
+                const data=await loadWordData();
+                activeWordList=selectedWordPool(data);
+                if (isFilteredReverseMode() && activeWordList.length <= settings.n) {
+                    updateReversePoolStatus();
+                    return;
+                }
+            }
+        }
+        if (currentMode === 'dual') {
+            await loadWordData();
+            activeWordList = wordsDual;
+        } else if (currentMode === 'super_mix') {
+            const data = await loadWordData();
+            activeWordList = mixedParts.size === PART_KEYS.length ? wordsMix : wordPoolFor(data, mixedParts);
+        }
+        nativeInput=isPhraseMode()?phraseInput:wordInput;
+        wordInput.classList.toggle('hidden',isPhraseMode());
+        phraseInput.classList.toggle('hidden',!isPhraseMode());
+        gameScreen.classList.toggle('phrase-game',isPhraseMode());
+        wordDisplay.classList.remove('single-line-word');
+        wordCard.classList.remove('phrase-scroll');
+        wordCard.style.removeProperty('--phrase-card-limit');
+        wordDisplay.style.fontSize='';wordCard.style.minHeight='';wordCard.style.padding='';
+        for (const [key,value] of Object.entries(settings)) setWheelValue(key,value);
+        startGame();
+    } catch (error) {
+        console.error(error);
+        button.textContent='ПОВТОРИТЬ ЗАГРУЗКУ';
+        return;
+    } finally {
+        preparing=false;button.disabled=false;setupScreen.inert=false;setupScreen.classList.remove('loading');
+        updateReversePoolStatus();
+        if (isGameRunning) button.innerHTML=original;
+    }
+}
+function normalizePhrase(s) { return s.toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim(); }
+function resizePhraseInput() {
+    if (!isPhraseMode()) return;
+    phraseInput.style.height='auto';
+    phraseInput.style.height=Math.min(innerWidth<350?90:150,Math.max(70,phraseInput.scrollHeight+2))+'px';
+    requestAnimationFrame(fitPhrase);
+}
+function fitPhrase() {
+    if (!isPhraseMode() || gameScreen.classList.contains('hidden') || wordDisplay.classList.contains('countdown-big')) return;
+    wordDisplay.style.fontSize='30px';
+    const header=gameScreen.querySelector('.header'), headerStyle=getComputedStyle(header), cardStyle=getComputedStyle(wordCard);
+    const room=gameScreen.clientHeight-header.offsetHeight-parseFloat(headerStyle.marginTop)-parseFloat(headerStyle.marginBottom)
+        -parseFloat(cardStyle.marginTop)-parseFloat(cardStyle.marginBottom);
+    const textHeight=wordDisplay.scrollHeight;
+    let top=needsInput?16:40, bottom=needsInput?16:36;
+    const preferred=Math.max(165,textHeight+top+bottom+2);
+    let inputHeight=0;
+    if (needsInput) {
+        inputHeight=Math.max(70,Math.min(parseFloat(phraseInput.style.height)||70,room-preferred));
+        phraseInput.style.height=inputHeight+'px';
+    }
+    const limit=Math.max(1,room-inputHeight);
+    if (needsInput && preferred>limit) top=bottom=Math.max(4,Math.min(16,(limit-textHeight-2)/2));
+    const required=textHeight+top+bottom+2;
+    wordCard.style.padding=top+'px 0 '+bottom+'px';
+    wordCard.style.setProperty('--phrase-card-limit',limit+'px');
+    wordCard.style.minHeight=Math.min(limit,Math.max(165,required))+'px';
+    wordCard.classList.toggle('phrase-scroll',required>limit);
+}
+// Measure the rendered word in its card, including uppercase glyphs and the loaded font.
+// Only presentation changes here: generated questions, answers, timing and scoring stay intact.
+function fitWordDisplay() {
+    const isWord = !isPhraseMode() && !wordDisplay.classList.contains('countdown-big')
+        && history.length > 0 && history[history.length - 1].type === 'word';
+    wordDisplay.classList.toggle('single-line-word', isWord);
+    if (!isWord) {
+        if (!isPhraseMode()) wordDisplay.style.fontSize = '';
+        return;
+    }
+    if (gameScreen.classList.contains('hidden') || !wordDisplay.clientWidth) return;
+    wordDisplay.style.fontSize = '';
+    const style = getComputedStyle(wordDisplay);
+    const available = wordDisplay.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 1;
+    if (available <= 0) return;
+    const range = document.createRange();
+    range.selectNodeContents(wordDisplay);
+    let size = parseFloat(style.fontSize), width = range.getBoundingClientRect().width;
+    // Recheck at the final size because browser font metrics can round fractionally.
+    for (let i = 0; i < 3 && width > available; i++) {
+        size = Math.floor(size * available / width * 100) / 100;
+        wordDisplay.style.fontSize = size + 'px';
+        width = range.getBoundingClientRect().width;
+    }
+}
+let wordFitFrame = null;
+function scheduleWordFit() {
+    if (wordFitFrame !== null) return;
+    wordFitFrame = requestAnimationFrame(() => { wordFitFrame = null; fitWordDisplay(); if (isPhraseMode()) fitPhrase(); });
+}
+new ResizeObserver(scheduleWordFit).observe(wordCard);
+window.addEventListener('resize', scheduleWordFit);
+if (viewport) viewport.addEventListener('resize', scheduleWordFit);
+document.fonts.ready.then(scheduleWordFit);
+document.fonts.addEventListener('loadingdone', scheduleWordFit);
+phraseInput.addEventListener('input',resizePhraseInput);
+phraseInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submitMath();}});
+if (viewport) viewport.addEventListener('resize',()=>{if(isPhraseMode())resizePhraseInput();});
+document.querySelector('[data-key="n"]').addEventListener('pickerchange', updateReversePoolStatus);
+document.querySelector('[data-key="p"]').addEventListener('pickerchange', () => {
+    refreshPhraseControls();
+    if (languageEnabled && languageKind === 'phrase') currentMode = languageModeKey();
+});
+refreshLanguageSelection();
+// Warm only the modest vocabulary. Phrase files are loaded on demand.
+setTimeout(()=>loadWordData().catch(()=>{}),500);
+</script>
 </body>
 </html>
