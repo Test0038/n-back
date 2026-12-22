@@ -157,6 +157,17 @@
             transition: transform .1s, box-shadow .1s;
         }
         .control-btn:active { transform: translateY(1px); box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
+        /* Reserve space for both buttons even when a mixed round expects a number. */
+        .word-hints .header { position: relative; }
+        .word-hints .info-center { margin-right: clamp(0px, 380px - 100vw, 54px); }
+        @media (max-width: 339px) { .word-hints .header .stats-line { font-size: .86rem; } }
+        #hint-btn {
+            position: absolute; right: 54px; top: calc(50% - 23px); padding: 0;
+            font-size: 1.4rem; line-height: 1; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+        }
+        #hint-btn > * { pointer-events: none; }
+        #hint-btn svg, #hint-btn.skip-word span { display: none; }
+        #hint-btn.skip-word svg { display: block; color: #ffab55; }
         .info-center { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; }
         #timer, .stats-line { font-size: .95rem; font-weight: 800; color: var(--text-muted); font-variant-numeric: tabular-nums; }
         #timer { margin-bottom: 2px; }
@@ -188,6 +199,14 @@
         }
         .countdown-big { font-size: 5rem !important; color: var(--accent-icon) !important; opacity: .85; text-shadow: 0 4px 24px rgba(61,139,255,.5) !important; }
         #wait-msg { color: var(--text-dim); font-size: 1.2rem; font-weight: 700; }
+        /* Keep the hint outside the editable input and the stimulus. No layout shift on reveal. */
+        .word-hints #word-card { min-height: clamp(90px, 100% - 56px, 165px); }
+        .word-hints #native-input[type="text"] { min-width: 0; }
+        #word-hint {
+            position: absolute; bottom: 6px; left: 0; right: 0; text-align: center;
+            color: var(--accent-icon); font-size: 1.35rem; font-weight: 800; line-height: 26px;
+            letter-spacing: 1px; pointer-events: none;
+        }
 
         /* --- ВВОД (утопленное поле) --- */
         .input-wrapper { flex: 0 0 auto; width: 100%; max-width: 410px; margin: 0 auto; padding-bottom: 0; }
@@ -340,6 +359,27 @@
             box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
         .rstat span { color: var(--text-muted); font-weight: 700; font-size: 1rem; }
         .rstat b { color: #fff; font-weight: 900; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+        #result-screen.has-hint-results, #detail-screen.has-hint-results { overflow-y: auto; }
+        #result-screen.has-hint-results { justify-content: flex-start; }
+        .has-hint-results .rstat span { text-align: left; margin-right: 8px; }
+        .has-hint-results .rstat b { text-align: right; }
+        .has-hint-results .rstat:not(:first-child) b { white-space: nowrap; }
+        @media (max-height: 880px) {
+            .has-hint-results .result-stats { gap: 7px; }
+            .has-hint-results .rstat { padding: 9px 12px; }
+        }
+        @media (max-height: 740px) {
+            #result-screen.has-hint-results { padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); }
+            .has-hint-results .result-emoji { width: 40px; height: 40px; margin: 0 auto 6px; font-size: 1.4rem; }
+            .has-hint-results .result-title { font-size: 1.6rem; margin-bottom: 10px; }
+            .has-hint-results .result-block { padding: 12px 10px; margin-bottom: 0; }
+            .has-hint-results .result-stats { gap: 5px; }
+            .has-hint-results .rstat { padding: 5px 10px; }
+            .has-hint-results .rstat span { font-size: .9rem; }
+            .has-hint-results .rstat b { font-size: 1rem; }
+            .has-hint-results .main-btn { margin-top: 12px; padding: 12px; }
+        }
+        @media (max-height: 620px) { .has-hint-results .result-emoji { display: none; } }
 
         @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
     </style>
@@ -430,6 +470,12 @@
                     <div id="timer">00:00</div>
                     <div class="stats-line"><span id="display-n">2</span>-Back • <span id="progress">0/25</span></div>
                 </div>
+                <button type="button" class="control-btn hidden" id="hint-btn" aria-label="Показать первую букву" aria-controls="word-hint" disabled>
+                    <span aria-hidden="true">?</span>
+                    <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M2 5l9 7-9 7zM11 5l9 7-9 7z"/><rect x="20" y="5" width="2.5" height="14" rx="1"/>
+                    </svg>
+                </button>
                 <button class="control-btn" onclick="togglePause()">II</button>
             </div>
 
@@ -445,6 +491,7 @@
                     <div class="gcell"></div><div class="gcell"></div><div class="gcell"></div>
                 </div>
                 <div id="wait-msg" class="hidden">Запоминаем...</div>
+                <div id="word-hint" role="status" aria-live="polite" aria-atomic="true"></div>
             </div>
 
             <div class="input-wrapper">
@@ -481,7 +528,8 @@
                     <div class="rstat"><span>Режим</span><b id="res-mode"></b></div>
                     <div class="rstat"><span>Уровень</span><b id="res-level"></b></div>
                     <div class="rstat"><span>Решено</span><b id="final-score"></b></div>
-                    <div class="rstat"><span>Точность (с 1-й)</span><b id="final-accuracy"></b></div>
+                    <div class="rstat hidden"><span>Решено с подсказкой</span><b id="res-hinted"></b></div>
+                    <div class="rstat"><span id="res-accuracy-label">Точность (с 1-й)</span><b id="final-accuracy"></b></div>
                     <div class="rstat"><span>Ошибочных попыток</span><b id="res-wrong"></b></div>
                     <div class="rstat"><span>Провалено</span><b id="res-fail"></b></div>
                     <div class="rstat"><span>Среднее время ответа</span><b id="res-avg"></b></div>
@@ -514,7 +562,8 @@
                     <div class="rstat"><span>Режим</span><b id="det-mode"></b></div>
                     <div class="rstat"><span>Уровень</span><b id="det-level"></b></div>
                     <div class="rstat"><span>Решено</span><b id="det-score"></b></div>
-                    <div class="rstat"><span>Точность (с 1-й)</span><b id="det-acc"></b></div>
+                    <div class="rstat hidden"><span>Решено с подсказкой</span><b id="det-hinted"></b></div>
+                    <div class="rstat"><span id="det-accuracy-label">Точность (с 1-й)</span><b id="det-acc"></b></div>
                     <div class="rstat"><span>Ошибочных попыток</span><b id="det-wrong"></b></div>
                     <div class="rstat"><span>Провалено</span><b id="det-fail"></b></div>
                     <div class="rstat"><span>Среднее время ответа</span><b id="det-avg"></b></div>
@@ -733,6 +782,63 @@
         const ballEl = document.createElement('div');
         ballEl.id = 'ball';
 
+        // Hints always refer to the answer N turns back, including in Язык + математика.
+        const hintBtn = document.getElementById('hint-btn');
+        const wordHint = document.getElementById('word-hint');
+        let hintParts = [], hintDepth = 0, hintBlockedUntil = 0;
+
+        function supportsWordHints() {
+            return currentMode === 'super_mix' || currentMode === 'mix' ||
+                currentMode.startsWith('words:') || PART_KEYS.includes(currentMode);
+        }
+
+        function setHintTarget(item) {
+            hintDepth = 0;
+            // A hyphen stays attached to the following letter and costs no extra tap.
+            hintParts = item && item.type === 'word' && supportsWordHints()
+                ? (item.answer.match(/[^а-яё]*[а-яё]/gi) || []).slice(0, 3) : [];
+            renderWordHint();
+        }
+
+        function renderWordHint() {
+            // Hold the button in place while the game briefly marks a submitted answer.
+            const visible = hintParts.length > 0 && isGameRunning && needsInput && !isPaused;
+            const active = visible && !isProcessing;
+            const skip = active && hintDepth === hintParts.length;
+            hintBtn.disabled = !active;
+            hintBtn.classList.toggle('hidden', !visible);
+            hintBtn.classList.toggle('skip-word', skip);
+            hintBtn.setAttribute('aria-label', skip ? 'Пропустить слово' :
+                (active && hintDepth ? 'Показать следующую букву' : 'Показать первую букву'));
+            if (!active || !hintDepth) {
+                wordHint.textContent = '';
+                return;
+            }
+            const prefix = hintParts.slice(0, hintDepth).join('');
+            wordHint.textContent = prefix.toUpperCase() + (prefix.length < history[recallIndex].answer.length ? '…' : '');
+        }
+
+        // Keep the keyboard and selection. Only click performs the action, also for keyboard users.
+        hintBtn.addEventListener('pointerdown', e => e.preventDefault());
+        hintBtn.addEventListener('click', () => {
+            if (!isGameRunning || !needsInput || isPaused || isProcessing || !hintParts.length) return;
+            const now = performance.now();
+            if (now < hintBlockedUntil) return;
+            if (hintDepth < hintParts.length) {
+                hintDepth++;
+                // A double tap on the last letter must not skip the answer.
+                hintBlockedUntil = now + (hintDepth === hintParts.length ? 300 : 140);
+                renderWordHint();
+            } else {
+                hintBlockedUntil = now + 300;
+                recordFailedAnswer();
+                finishRound(false);
+            }
+            if (isGameRunning && needsInput && !isPaused && document.activeElement !== nativeInput) {
+                nativeInput.focus({ preventScroll: true });
+            }
+        });
+
         // --- DUAL: сетка 3×3 ---
         function placeBall(pos) {
             gridCells[pos].appendChild(ballEl);
@@ -782,6 +888,7 @@
         // --- ИГРА ---
         function showSetup() {
             cancelSchedule();
+            setHintTarget(null);
             clearInterval(mainTimerInterval);
             clearInterval(cardTimerInterval);
             nativeInput.blur();
@@ -814,6 +921,7 @@
             correctCount = 0;
             isGameRunning = true;
             isPaused = false;
+            hintBlockedUntil = 0;
             
             nativeInput.setAttribute('type', 'text');
             nativeInput.setAttribute('inputmode', 'text');
@@ -822,7 +930,7 @@
             hideBall();
             wordCard.classList.remove('compact');
             gridEl.classList.toggle('hidden', currentMode !== 'dual');
-            sessionStats = { first: 0, second: 0, third: 0, fail: 0, wrong: 0, wErr: 0, pErr: 0, msSum: 0, msCount: 0 };
+            sessionStats = { first: 0, second: 0, third: 0, hinted: 0, fail: 0, wrong: 0, wErr: 0, pErr: 0, msSum: 0, msCount: 0 };
 
             totalSeconds = 0;
             timerDisplay.innerText = "00:00";
@@ -855,6 +963,7 @@
         function togglePause() {
             if (!isGameRunning) return;
             isPaused = !isPaused;
+            renderWordHint();
             if (isPaused) {
                 pauseSchedule();
                 pauseFeedbackTimers();
@@ -952,6 +1061,8 @@
                 else hideBall();
             }
             needsInput = history.length > nLevel;
+            gameScreen.classList.toggle('word-hints', needsInput && supportsWordHints());
+            setHintTarget(needsInput ? history[recallIndex] : null);
 
             if (needsInput) {
                 wordCard.classList.remove('hidden');
@@ -1035,7 +1146,11 @@
                 isProcessing = true;
                 nativeInput.classList.add('input-success');
                 if (currentMode === 'dual') gridEl.classList.add('grid-ok');
-                if (attempts === 3) sessionStats.first++; else if (attempts === 2) sessionStats.second++; else sessionStats.third++;
+                if (hintDepth) sessionStats.hinted++;
+                else if (attempts === 3) sessionStats.first++;
+                else if (attempts === 2) sessionStats.second++;
+                else sessionStats.third++;
+                renderWordHint();
                 sessionStats.msSum += Date.now() - roundStartMs - roundPausedMs;
                 sessionStats.msCount++;
                 finishRound(true);
@@ -1062,10 +1177,7 @@
                 }, 500);
 
                 if (attempts <= 0) {
-                    isProcessing = true;
-                    sessionStats.fail++;
-                    sessionStats.msSum += Date.now() - roundStartMs - roundPausedMs;
-                    sessionStats.msCount++;
+                    recordFailedAnswer();
                     // ПОКАЗ ПРАВИЛЬНОГО ОТВЕТА (БЕЛЫМ)
                     schedule(() => {
                         nativeInput.value = targetAnswer;
@@ -1081,6 +1193,14 @@
             }
         }
         
+        function recordFailedAnswer() {
+            isProcessing = true;
+            renderWordHint();
+            sessionStats.fail++;
+            sessionStats.msSum += Date.now() - roundStartMs - roundPausedMs;
+            sessionStats.msCount++;
+        }
+
         function finishRound(success) {
             recallIndex++;
             if (success) correctCount++;
@@ -1100,6 +1220,7 @@
 
         function endGame() {
             isGameRunning = false;
+            setHintTarget(null);
             cancelSchedule();
             clearInterval(mainTimerInterval);
             clearInterval(cardTimerInterval);
@@ -1114,6 +1235,7 @@
             document.getElementById('res-mode').innerText = modeName(currentMode);
             document.getElementById('res-level').innerText = nLevel + "-Back";
             document.getElementById('final-score').innerText = correctCount + " / " + targetInputs;
+            showHintStats(resultScreen, 'res', ss.hinted);
             document.getElementById('final-accuracy').innerText = acc + "%";
             document.getElementById('res-wrong').innerText = ss.wrong;
             document.getElementById('res-fail').innerText = ss.fail;
@@ -1130,11 +1252,21 @@
             recordSession({
                 d: Date.now(), mode: currentMode, n: nLevel, memo: memoTime, rounds: targetInputs,
                 first: ss.first, second: ss.second, third: ss.third, fail: ss.fail, wrong: ss.wrong,
+                ...(ss.hinted ? { hinted: ss.hinted } : {}),
                 wErr: ss.wErr, pErr: ss.pErr, avgMs: avgMs, dur: totalSeconds
             });
         }
 
         // === СТАТИСТИКА ===
+        function showHintStats(screen, prefix, count) {
+            const value = document.getElementById(prefix + '-hinted');
+            value.innerText = count || 0;
+            value.parentElement.classList.toggle('hidden', !count);
+            screen.classList.toggle('has-hint-results', !!count);
+            document.getElementById(prefix + '-accuracy-label').innerText =
+                count ? 'С 1-й без подсказки' : 'Точность (с 1-й)';
+        }
+
         const STATS_KEY = 'nback_stats_v1';
         const STATS_CAP = 2000;
         const MODE_NAMES = {
@@ -1196,6 +1328,7 @@
             document.getElementById('det-mode').innerText = modeName(x.mode);
             document.getElementById('det-level').innerText = x.n + '-Back';
             document.getElementById('det-score').innerText = (x.rounds - x.fail) + ' / ' + x.rounds;
+            showHintStats(detailScreen, 'det', x.hinted);
             document.getElementById('det-acc').innerText = (x.rounds ? Math.round(x.first / x.rounds * 100) : 0) + '%';
             document.getElementById('det-wrong').innerText = x.wrong;
             document.getElementById('det-fail').innerText = x.fail;
